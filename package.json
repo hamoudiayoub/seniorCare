@@ -1,0 +1,35 @@
+{
+  "name": "seniorcare",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SeniorCare — medication adherence platform for seniors and their family caregivers (CMR Open Lab · Silver Economy 2026)",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "postinstall": "npm run build -w @seniorcare/shared",
+    "build": "npm run build -w @seniorcare/shared && npm run build -w @seniorcare/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,yml,yaml}\"",
+    "dev:api": "npm run dev -w @seniorcare/api",
+    "dev:mobile": "npm run start -w @seniorcare/mobile",
+    "db:generate": "npm run db:generate -w @seniorcare/api",
+    "db:migrate": "npm run db:migrate -w @seniorcare/api",
+    "db:seed": "npm run db:seed -w @seniorcare/api",
+    "verify": "npm run typecheck && npm run lint && npm run test"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "typescript": "~6.0.3"
+  }
+}
