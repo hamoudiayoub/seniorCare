@@ -102,7 +102,7 @@ export class DosesService {
           ),
         })),
       )
-      .onConflictDoNothing({ target: [doses.treatmentId, doses.scheduledAt] })
+      .onConflictDoNothing({ target: [doses.treatmentId, doses.localDate, doses.localTime] })
       .returning({ id: doses.id });
     return inserted.length;
   }
@@ -128,7 +128,7 @@ export class DosesService {
       .where(and(eq(treatments.seniorId, seniorId), eq(treatments.status, 'ACTIVE')))
       .groupBy(treatments.id);
     for (const { treatment, last } of rows) {
-      const lastAt = last ? new Date(last as unknown as string | Date) : null;
+      const lastAt = last ? new Date(last) : null;
       if (lastAt && lastAt >= refreshBefore) continue;
       const from = lastAt && lastAt > now ? lastAt : now;
       await this.materializeTreatment(db, treatment, profile, from, horizon);

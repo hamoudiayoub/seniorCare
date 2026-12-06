@@ -39,6 +39,7 @@ import { TreatmentsController } from './modules/treatments/treatments.controller
 import { TreatmentsService } from './modules/treatments/treatments.service';
 import { MeController, UsersService } from './modules/users/me.controller';
 import { EscalationService, MaterializerService } from './modules/workers/escalation.service';
+import { TzRealignService } from './modules/workers/tz-realign.service';
 import { WorkerRunner } from './modules/workers/worker.runner';
 
 export interface AppModuleOptions {
@@ -149,6 +150,7 @@ export class AppModule {
         AuthService,
         EscalationService,
         MaterializerService,
+        TzRealignService,
         WorkerRunner,
         ...(env.APP_ROLE === 'worker' ? [] : [RealtimeGateway]),
         { provide: APP_FILTER, useClass: ProblemDetailsFilter },

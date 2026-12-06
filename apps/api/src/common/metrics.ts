@@ -8,7 +8,8 @@ import {
   type NestInterceptor,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { Counter, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
+import { tzdataProblems } from '@seniorcare/shared';
+import { Counter, Gauge, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
 import { finalize, type Observable } from 'rxjs';
 import { Public } from './auth';
 
@@ -59,6 +60,17 @@ export class Metrics {
     labelNames: ['job'] as const,
     buckets: [0.01, 0.05, 0.1, 0.5, 1, 5, 15],
     registers: [this.registry],
+  });
+
+  /** 0 when the runtime's tz database knows every rule the product depends on (alert when > 0). */
+  readonly tzdataProblems = new Gauge({
+    name: 'seniorcare_tzdata_problems',
+    help: 'Time-zone rules the runtime gets wrong (outdated tz database)',
+    labelNames: ['tz_version'] as const,
+    registers: [this.registry],
+    collect() {
+      this.set({ tz_version: process.versions.tz ?? 'unknown' }, tzdataProblems().length);
+    },
   });
 
   constructor() {

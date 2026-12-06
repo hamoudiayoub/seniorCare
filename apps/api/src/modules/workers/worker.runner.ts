@@ -9,6 +9,7 @@ import { Metrics } from '../../common/metrics';
 import { ENV, type Env } from '../../config/env';
 import { OutboxService } from '../notifications/outbox.service';
 import { EscalationService, MaterializerService } from './escalation.service';
+import { TzRealignService } from './tz-realign.service';
 
 /**
  * Runs background loops in the `worker` (or `all`) role. Loops never overlap with themselves,
@@ -24,13 +25,23 @@ export class WorkerRunner implements OnApplicationBootstrap, OnApplicationShutdo
     @Inject(ENV) private readonly env: Env,
     private readonly escalation: EscalationService,
     private readonly materializer: MaterializerService,
+    private readonly realign: TzRealignService,
     private readonly outbox: OutboxService,
     private readonly metrics: Metrics,
   ) {}
 
   onApplicationBootstrap(): void {
     if (this.env.APP_ROLE === 'api' || this.env.NODE_ENV === 'test') return;
-    this.loop('materializer', this.env.MATERIALIZE_INTERVAL_MS, () => this.materializer.run());
+    let realigned = false;
+    this.loop('materializer', this.env.MATERIALIZE_INTERVAL_MS, async () => {
+      // First iteration after a deploy: fix instants computed with an older tz database, before
+      // the materialiser extends the horizon.
+      if (!realigned) {
+        await this.realign.run();
+        realigned = true;
+      }
+      await this.materializer.run();
+    });
     this.loop('escalation', this.env.SWEEP_INTERVAL_MS, () => this.escalation.sweep());
     this.loop('outbox', this.env.DISPATCH_INTERVAL_MS, () => this.outbox.dispatch());
     this.logger.log('Background workers started');
@@ -46,10 +57,10 @@ export class WorkerRunner implements OnApplicationBootstrap, OnApplicationShutdo
         this.logger.error({ err }, `Job ${name} failed`);
       } finally {
         end();
-        if (!this.stopping) this.timers.push(setTimeout(tick, intervalMs));
+        if (!this.stopping) this.timers.push(setTimeout(() => void tick(), intervalMs));
       }
     };
-    this.timers.push(setTimeout(tick, Math.min(intervalMs, 2_000)));
+    this.timers.push(setTimeout(() => void tick(), Math.min(intervalMs, 2_000)));
   }
 
   onApplicationShutdown(): void {

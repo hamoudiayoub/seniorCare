@@ -49,6 +49,11 @@ export const envSchema = z
     SWEEP_INTERVAL_MS: z.coerce.number().int().min(1000).default(30_000),
     DISPATCH_INTERVAL_MS: z.coerce.number().int().min(500).default(5_000),
     MATERIALIZE_INTERVAL_MS: z.coerce.number().int().min(10_000).default(900_000),
+    /**
+     * Refuse to start when the runtime's tz database is outdated (reminders would ring at the wrong
+     * hour). Defaults to true in production.
+     */
+    TZDATA_ENFORCE: bool.optional(),
   })
   .superRefine((env, ctx) => {
     if (env.DB_DRIVER === 'postgres' && !env.DATABASE_URL) {

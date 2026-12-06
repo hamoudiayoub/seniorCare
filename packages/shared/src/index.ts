@@ -8,6 +8,7 @@ export * from './domain/intake-policy';
 export * from './domain/escalation';
 export * from './domain/reminders';
 export * from './domain/adherence';
+export * from './domain/tzdata';
 
 export * from './contracts/common';
 export * from './contracts/auth';

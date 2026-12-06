@@ -12,3 +12,4 @@ Format: [MADR](https://adr.github.io/madr/) — light. An ADR is immutable once 
 | [0006](0006-idempotent-intake-and-double-dose-guard.md) | Idempotent intake events and server-authoritative double-dose guard | Accepted |
 | [0007](0007-modular-monolith-nestjs.md) | Modular monolith on NestJS 11 | Accepted |
 | [0008](0008-sovereign-hosting-and-privacy.md) | Sovereign hosting and privacy-by-design (Law 09-08) | Accepted |
+| [0009](0009-wall-clock-slots-and-tzdata-guard.md) | Wall-clock dose slots and a tz-database guard (Morocco back to GMT) | Accepted |

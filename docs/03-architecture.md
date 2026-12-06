@@ -329,7 +329,7 @@ flowchart TB
 |---|---|
 | Configuration | 12-factor; env validated at boot with zod; fails fast on misconfiguration |
 | Errors | RFC 9457 problem details with stable machine codes (`DOSE_ALREADY_TAKEN`, …) mapped to localised messages on the device |
-| Time | Injected `Clock`; all instants stored as `timestamptz` UTC; local times computed with IANA zone `Africa/Casablanca` (handles the Ramadan offset change) |
+| Time | Injected `Clock`; all instants stored as `timestamptz` UTC; local times computed with IANA zone `Africa/Casablanca`; doses keyed by wall-clock slot and re-aligned after tz database updates, with a startup guard against stale tzdata (ADR-0009) |
 | Idempotency | Client-generated UUID per intake/snooze; unique constraint; replay returns the original result |
 | Concurrency | `SELECT … FOR UPDATE` on the dose row in intake transactions; `SKIP LOCKED` for workers; optimistic locking on treatments |
 | Security | Helmet, CORS allow-list, throttling, JWT (15 min) + rotating refresh (30 days, device-bound, reuse detection), HMAC-hashed secrets, authz guard per senior |

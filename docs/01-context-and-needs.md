@@ -228,7 +228,7 @@ Tests with real beneficiaries confirmed the architecture and produced **four man
 - **Hosting:** in Morocco (CMR datacentre or a sovereign Moroccan cloud).
 - **Devices:** entry-level Android phones, sometimes shared; intermittent mobile data → offline-first is mandatory.
 - **Literacy:** some seniors cannot read comfortably → voice + icons + colours, never text-only.
-- **Time:** Morocco uses `Africa/Casablanca` (UTC+1, switching to UTC+0 during Ramadan) — all scheduling must use IANA time zones, never fixed offsets.
+- **Time:** Morocco uses `Africa/Casablanca`. It was UTC+1 (UTC+0 during Ramadan) from 2018 until it returned to GMT on 2026-09-20 (tzdata 2026c). All scheduling uses IANA time zones and wall-clock slots, never fixed offsets, and the runtime's tz database is checked at startup (ADR-0009).
 
 ---
 

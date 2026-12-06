@@ -266,7 +266,10 @@ export const doses = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    uniqueIndex('doses_slot_uq').on(t.treatmentId, t.scheduledAt),
+    // A dose is identified by its wall-clock slot, not by its UTC instant: instants are re-derived
+    // when the tz database changes (e.g. Morocco's return to GMT), the slot never changes.
+    uniqueIndex('doses_wall_slot_uq').on(t.treatmentId, t.localDate, t.localTime),
+    index('doses_treatment_time_idx').on(t.treatmentId, t.scheduledAt),
     uniqueIndex('doses_client_event_uq').on(t.clientEventId),
     index('doses_senior_time_idx').on(t.seniorId, t.scheduledAt),
     index('doses_treatment_taken_idx').on(t.treatmentId, t.takenAt),

@@ -11,7 +11,7 @@ import { DB, type Database } from '../src/database/database';
 import { LogSmsGateway, SmsGateway } from '../src/modules/auth/sms.gateway';
 import { LogPushGateway, PushGateway } from '../src/modules/notifications/push.gateway';
 
-/** Monday 15 June 2026, 08:00 in Casablanca (UTC+1 outside Ramadan). */
+/** Monday 15 June 2026, 08:00 in Casablanca (UTC+1 until Morocco returned to GMT on 2026-09-20). */
 export const NOW = '2026-06-15T07:00:00.000Z';
 export const TODAY = '2026-06-15';
 export const MINUTE = 60_000;
@@ -88,8 +88,8 @@ export async function createTestApp(options: { now?: string; env?: Record<string
     app,
     clock,
     db: app.get<Database>(DB),
-    push: app.get(PushGateway) as LogPushGateway,
-    sms: app.get(SmsGateway) as LogSmsGateway,
+    push: app.get<LogPushGateway>(PushGateway),
+    sms: app.get<LogSmsGateway>(SmsGateway),
     anon: new Client(server),
     as: (token) => new Client(server, token),
     get: (token) => app.get(token as never),
@@ -131,7 +131,7 @@ export async function createSenior(caregiver: Client, body: Record<string, unkno
   const res = await caregiver
     .post('/v1/seniors', { displayName: 'Ahmed', relationship: 'Fille', ...body })
     .expect(201);
-  return res.body;
+  return res.body as Senior;
 }
 
 export async function pairSenior(t: TestApp, caregiver: Client, seniorId: string): Promise<Session> {
@@ -158,7 +158,7 @@ export async function createTreatment(
     ...body,
   });
   if (res.status !== 201) throw new Error(`createTreatment failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return res.body;
+  return res.body as Treatment;
 }
 
 /** Caregiver + managed senior (paired) + one twice-daily treatment. */
@@ -176,7 +176,7 @@ export async function listDoses(client: Client, seniorId: string, from = NOW, ho
   const res = await client
     .get(`/v1/seniors/${seniorId}/doses?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
     .expect(200);
-  return res.body;
+  return res.body as Dose[];
 }
 
 let eventSeq = 0;

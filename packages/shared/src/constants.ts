@@ -1,6 +1,6 @@
 import type { IntroAudio } from './enums';
 
-/** IANA zone for Morocco. Never use a fixed offset: Morocco moves to UTC+0 during Ramadan. */
+/** IANA zone for Morocco. Never use a fixed offset: the rules change (UTC+1 until 2026-09-20, GMT since; ADR-0009). */
 export const DEFAULT_TIMEZONE = 'Africa/Casablanca';
 
 export interface SeniorSettingsDefaults {
