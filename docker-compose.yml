@@ -1,0 +1,88 @@
+# Production-like local stack: PostgreSQL, Redis, migrations, API and worker as separate processes.
+#   docker compose up --build
+#   API: http://localhost:3000/v1   Docs: http://localhost:3000/docs   Metrics: http://localhost:3000/metrics
+# For day-to-day development `npm run dev:api` (embedded PGlite) is faster.
+name: seniorcare
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+  image: seniorcare-api:local
+  environment: &app-env
+    # "development" keeps the demo conveniences (log SMS/push, OTP echo); everything else mirrors production.
+    NODE_ENV: development
+    LOG_LEVEL: info
+    DB_DRIVER: postgres
+    DATABASE_URL: postgres://seniorcare:seniorcare@postgres:5432/seniorcare
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: local-compose-jwt-secret-0000000000000000000
+    HASH_PEPPER: local-compose-hash-pepper-00000000000000000
+    CORS_ORIGINS: http://localhost:8081,http://localhost:19006
+    OTP_DEV_ECHO: "true"
+    SMS_PROVIDER: log
+    PUSH_PROVIDER: log
+    TZDATA_ENFORCE: "true"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: seniorcare
+      POSTGRES_PASSWORD: seniorcare
+      POSTGRES_DB: seniorcare
+      TZ: UTC
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seniorcare -d seniorcare"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: schema migrations + medicine catalogue + demo data (the Kubernetes Job runs migrate only).
+  migrate:
+    <<: *app
+    command: ["node", "dist/database/seed.js"]
+    environment:
+      <<: *app-env
+      DB_SEED_DEMO: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app
+    environment:
+      <<: *app-env
+      APP_ROLE: api
+      SWAGGER_ENABLED: "true"
+    ports: ["3000:3000"]
+
+  worker:
+    <<: *app
+    environment:
+      <<: *app-env
+      APP_ROLE: worker
+      PORT: "3001"
+
+volumes:
+  pgdata:

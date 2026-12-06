@@ -57,7 +57,8 @@ export class Metrics {
   readonly jobDuration = new Histogram({
     name: 'seniorcare_job_duration_seconds',
     help: 'Background job iteration duration',
-    labelNames: ['job'] as const,
+    // Not `job`: Prometheus reserves that label for the scrape target and would rename ours.
+    labelNames: ['task'] as const,
     buckets: [0.01, 0.05, 0.1, 0.5, 1, 5, 15],
     registers: [this.registry],
   });

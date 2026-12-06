@@ -1,0 +1,103 @@
+# SLO-based alerting (see docs/06-operations.md). Severity "page" wakes the on-call engineer;
+# "ticket" is handled during business hours.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: seniorcare
+  namespace: seniorcare
+spec:
+  groups:
+    - name: seniorcare.recording
+      interval: 30s
+      rules:
+        - record: seniorcare:http_requests:rate5m
+          expr: sum by (route) (rate(seniorcare_http_request_duration_seconds_count[5m]))
+        - record: seniorcare:http_errors:ratio_rate5m
+          expr: |
+            sum(rate(seniorcare_http_request_duration_seconds_count{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(seniorcare_http_request_duration_seconds_count[5m])), 1e-9)
+        - record: seniorcare:http_errors:ratio_rate1h
+          expr: |
+            sum(rate(seniorcare_http_request_duration_seconds_count{status=~"5.."}[1h]))
+            / clamp_min(sum(rate(seniorcare_http_request_duration_seconds_count[1h])), 1e-9)
+        - record: seniorcare:intake_latency:p95_5m
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(seniorcare_http_request_duration_seconds_bucket{route=~".*intake.*"}[5m])))
+
+    - name: seniorcare.slo
+      rules:
+        # Availability SLO 99.9 % (error budget 0.1 %): multi-window burn-rate alert (14.4x over 1 h).
+        - alert: SeniorCareErrorBudgetBurn
+          expr: seniorcare:http_errors:ratio_rate1h > (14.4 * 0.001) and seniorcare:http_errors:ratio_rate5m > (14.4 * 0.001)
+          for: 2m
+          labels: { severity: page }
+          annotations:
+            summary: API 5xx rate is burning the monthly error budget in under 2 days
+            runbook: docs/06-operations.md#runbook-api-errors
+
+        # Confirmation latency SLO: p95 < 500 ms (a senior is waiting with the phone in hand).
+        - alert: SeniorCareIntakeLatencyHigh
+          expr: seniorcare:intake_latency:p95_5m > 0.5
+          for: 10m
+          labels: { severity: ticket }
+          annotations:
+            summary: p95 latency of intake confirmations is above 500 ms
+            runbook: docs/06-operations.md#runbook-latency
+
+    - name: seniorcare.safety
+      rules:
+        # Escalation is the safety net when a senior's phone is off: it must never stall.
+        - alert: SeniorCareEscalationSweeperStalled
+          expr: sum(increase(seniorcare_job_duration_seconds_count{task="escalation"}[5m])) == 0
+          for: 5m
+          labels: { severity: page }
+          annotations:
+            summary: No escalation sweep in 10 minutes — families would not be alerted about missed doses
+            runbook: docs/06-operations.md#runbook-worker-stalled
+
+        - alert: SeniorCareOutboxStalled
+          expr: sum(increase(seniorcare_job_duration_seconds_count{task="outbox"}[5m])) == 0
+          for: 5m
+          labels: { severity: page }
+          annotations:
+            summary: Notification outbox is not being dispatched
+            runbook: docs/06-operations.md#runbook-worker-stalled
+
+        - alert: SeniorCarePushDeliveryFailing
+          expr: |
+            sum(rate(seniorcare_push_total{result=~"retry|dead"}[15m]))
+            / clamp_min(sum(rate(seniorcare_push_total[15m])), 1e-9) > 0.2
+          for: 15m
+          labels: { severity: page }
+          annotations:
+            summary: More than 20 % of push notifications fail (Expo or APNs/FCM outage?)
+            runbook: docs/06-operations.md#runbook-push
+
+        - alert: SeniorCareOutdatedTzdata
+          expr: max(seniorcare_tzdata_problems) > 0
+          labels: { severity: page }
+          annotations:
+            summary: "A pod runs with outdated time-zone rules (tz {{ $labels.tz_version }}): reminders would ring at the wrong hour"
+            runbook: docs/adr/0009-wall-clock-slots-and-tzdata-guard.md
+
+        # Product signal, not an outage: a sudden rise of double-dose attempts deserves a look.
+        - alert: SeniorCareDoubleDoseAttemptsSpike
+          expr: sum(increase(seniorcare_alerts_total{type="DOUBLE_DOSE_ATTEMPT"}[1h])) > 3 * sum(increase(seniorcare_alerts_total{type="DOUBLE_DOSE_ATTEMPT"}[1h] offset 1d)) + 10
+          for: 30m
+          labels: { severity: ticket }
+          annotations:
+            summary: Double-dose attempts tripled compared with yesterday (reminder bug or confusing release?)
+
+    - name: seniorcare.capacity
+      rules:
+        - alert: SeniorCarePodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace=~"seniorcare.*"}[30m]) > 3
+          labels: { severity: ticket }
+          annotations:
+            summary: "{{ $labels.pod }} restarted more than 3 times in 30 minutes"
+        - alert: SeniorCareEventLoopLag
+          expr: max(nodejs_eventloop_lag_p99_seconds) > 0.2
+          for: 10m
+          labels: { severity: ticket }
+          annotations:
+            summary: Node.js event-loop lag p99 above 200 ms

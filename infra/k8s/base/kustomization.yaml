@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: seniorcare
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: seniorcare
+    includeSelectors: false
+
+resources:
+  - namespace.yaml
+  - serviceaccount.yaml
+  - configmap.yaml
+  - externalsecret.yaml
+  - migrate-job.yaml
+  - api.yaml
+  - worker.yaml
+  - ingress.yaml
+  - networkpolicy.yaml
+  - monitoring.yaml
+
+images:
+  - name: seniorcare-api
+    newName: ghcr.io/hamoudiayoub/seniorcare-api
+    newTag: latest

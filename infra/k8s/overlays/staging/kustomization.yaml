@@ -1,0 +1,61 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: seniorcare-staging
+
+resources:
+  - ../../base
+
+images:
+  - name: ghcr.io/hamoudiayoub/seniorcare-api
+    newTag: main # CI updates this to the commit SHA on every merge
+
+patches:
+  - target: { kind: Namespace, name: seniorcare }
+    patch: |
+      - op: replace
+        path: /metadata/name
+        value: seniorcare-staging
+  - target: { kind: HorizontalPodAutoscaler, name: seniorcare-api }
+    patch: |
+      - op: replace
+        path: /spec/minReplicas
+        value: 2
+      - op: replace
+        path: /spec/maxReplicas
+        value: 4
+  - target: { kind: PodDisruptionBudget, name: seniorcare-api }
+    patch: |
+      - op: replace
+        path: /spec/minAvailable
+        value: 1
+  - target: { kind: Deployment, name: seniorcare-worker }
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - target: { kind: PodDisruptionBudget, name: seniorcare-worker }
+    patch: |
+      - op: replace
+        path: /spec/minAvailable
+        value: 0
+  - target: { kind: Ingress, name: seniorcare-api }
+    patch: |
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: api.staging.seniorcare.example
+      - op: replace
+        path: /spec/rules/0/host
+        value: api.staging.seniorcare.example
+  - target: { kind: ConfigMap, name: seniorcare-config }
+    patch: |
+      - op: replace
+        path: /data/LOG_LEVEL
+        value: debug
+      - op: replace
+        path: /data/SWAGGER_ENABLED
+        value: "true"
+  - target: { kind: ExternalSecret, name: seniorcare-secrets }
+    patch: |
+      - op: replace
+        path: /spec/secretStoreRef/name
+        value: vault-ma-staging

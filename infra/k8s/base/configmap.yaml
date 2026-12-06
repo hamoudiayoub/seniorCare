@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: seniorcare-config
+data:
+  NODE_ENV: production
+  LOG_LEVEL: info
+  DB_DRIVER: postgres
+  DB_POOL_MAX: "10"
+  DB_AUTO_MIGRATE: "false" # migrations run in the PreSync Job, never at pod start
+  TRUST_PROXY: "1" # one hop: the ingress controller
+  THROTTLE_LIMIT: "120"
+  THROTTLE_TTL_SECONDS: "60"
+  SMS_PROVIDER: http
+  PUSH_PROVIDER: expo
+  SWAGGER_ENABLED: "false"
+  TZDATA_ENFORCE: "true"
+  CORS_ORIGINS: ""

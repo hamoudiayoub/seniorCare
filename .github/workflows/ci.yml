@@ -1,0 +1,184 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  verify:
+    name: Typecheck, lint, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Tests with coverage (shared, api) and jest (mobile)
+        run: |
+          npm run test:coverage -w @seniorcare/shared
+          npm run test:coverage -w @seniorcare/api
+          npm test -w @seniorcare/mobile -- --ci
+      - name: Migrations match the schema
+        run: |
+          npm run db:generate -w @seniorcare/api -- --name drift_check
+          git diff --exit-code -- apps/api/drizzle || (echo "::error::schema.ts changed without a migration (run npm run db:generate)"; exit 1)
+          test -z "$(git status --porcelain -- apps/api/drizzle)" || (echo "::error::untracked migration generated"; git status -- apps/api/drizzle; exit 1)
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage
+          path: |
+            packages/shared/coverage
+            apps/api/coverage
+          if-no-files-found: ignore
+
+  postgres:
+    name: Migrations and smoke test on PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: seniorcare
+          POSTGRES_PASSWORD: seniorcare
+          POSTGRES_DB: seniorcare
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U seniorcare" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      NODE_ENV: development
+      DB_DRIVER: postgres
+      DATABASE_URL: postgres://seniorcare:seniorcare@localhost:5432/seniorcare
+      JWT_SECRET: ci-jwt-secret-000000000000000000000000000000
+      HASH_PEPPER: ci-hash-pepper-00000000000000000000000000000
+      OTP_DEV_ECHO: "true"
+      DB_SEED_DEMO: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Apply migrations twice (idempotent) and seed
+        run: |
+          npm run db:migrate -w @seniorcare/api
+          npm run db:migrate -w @seniorcare/api
+          npm run db:seed -w @seniorcare/api
+      - name: Start the API and sign in with the demo caregiver
+        run: |
+          (cd apps/api && APP_ROLE=all node dist/main.js > ../../api.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/health/ready && break; sleep 1; done
+          code=$(curl -sf -X POST http://localhost:3000/v1/auth/otp/request -H 'content-type: application/json' -d '{"phone":"0600000001"}' | jq -r .devCode)
+          curl -sf -X POST http://localhost:3000/v1/auth/otp/verify -H 'content-type: application/json' \
+            -d "{\"phone\":\"0600000001\",\"code\":\"$code\",\"device\":{\"platform\":\"web\",\"name\":\"ci\"}}" | jq -e .accessToken > /dev/null
+      - if: failure()
+        run: cat api.log
+
+  infra:
+    name: Kubernetes manifests and alert rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Render overlays and validate schemas
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz | tar xz
+          for overlay in staging production; do
+            kubectl kustomize infra/k8s/overlays/$overlay > rendered-$overlay.yaml
+            ./kubeconform -strict -summary -ignore-missing-schemas \
+              -schema-location default \
+              -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+              rendered-$overlay.yaml
+          done
+      - name: promtool check rules
+        run: |
+          yq '.spec' infra/observability/prometheus-rules.yaml > rules.yaml
+          docker run --rm -v "$PWD:/work" --entrypoint promtool prom/prometheus:latest check rules /work/rules.yaml
+      - name: Grafana dashboard is valid JSON
+        run: jq empty infra/observability/grafana/*.json
+
+  mobile-bundle:
+    name: Mobile bundle (Expo web export)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform web --output-dir dist
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_API_URL: https://api.staging.seniorcare.example
+
+  image:
+    name: Container image
+    needs: [verify, postgres]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/seniorcare-api
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=ref,event=branch
+      # The build itself fails if the Node runtime's tz database is outdated (ADR-0009).
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          load: true
+          tags: seniorcare-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Vulnerability scan (fail on fixable critical issues)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: seniorcare-api:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Push
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha

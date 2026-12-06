@@ -1,0 +1,39 @@
+# Schema migrations run once per release, before the new pods (Argo CD PreSync hook).
+# Migrations are backward compatible (expand/contract), so old pods keep working during rollout.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seniorcare-migrate
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: seniorcare-migrate
+    spec:
+      serviceAccountName: seniorcare-api
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: migrate
+          image: seniorcare-api
+          command: ["node", "dist/database/migrate.js"]
+          envFrom:
+            - configMapRef: { name: seniorcare-config }
+            - secretRef: { name: seniorcare-secrets }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }

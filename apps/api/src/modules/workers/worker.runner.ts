@@ -50,7 +50,7 @@ export class WorkerRunner implements OnApplicationBootstrap, OnApplicationShutdo
   private loop(name: string, intervalMs: number, fn: () => Promise<unknown>): void {
     const tick = async () => {
       if (this.stopping) return;
-      const end = this.metrics.jobDuration.startTimer({ job: name });
+      const end = this.metrics.jobDuration.startTimer({ task: name });
       try {
         await fn();
       } catch (err) {

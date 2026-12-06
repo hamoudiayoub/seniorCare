@@ -11,7 +11,7 @@ Working notes so that work can resume after an interruption. Newest state first.
 | `apps/api` (NestJS + Drizzle + PGlite) | Done | `npm test -w @seniorcare/api` — 87 unit + e2e tests |
 | `apps/mobile` (Expo SDK 58) | Done | `npm test -w @seniorcare/mobile` — 37 tests; verified in Expo web (375×812) |
 | Lint (ESLint 9, type-aware for Node workspaces, eslint-config-expo for mobile) | Done | `npm run lint` |
-| Infra (Docker, compose, k8s, CI, observability) | To do | — |
+| Infra: Dockerfile (tzdata check at build), compose, Kustomize base + staging/production, Prometheus rules, Grafana, GitHub Actions, CodeQL, Dependabot, EAS profiles | Done | `kubectl kustomize infra/k8s/overlays/<env>`; Expo web export; CI on GitHub |
 | Docs 04–07 (security, testing, operations, roadmap), README | To do | — |
 
 One command checks everything: `npm run verify` (typecheck + lint + tests).
@@ -39,6 +39,6 @@ Demo accounts (dev only): caregiver `0600000001` (code returned as `devCode`, 3 
 
 ## Conventions
 
-- Commits are local only, no co-author trailer.
+- Repository: https://github.com/hamoudiayoub/seniorCare (`origin/main`). Push finished milestones; never add a co-author trailer or any Claude attribution. `.claude/` stays local.
 - Expo: always read the SDK 58 docs (`apps/mobile/AGENTS.md`) and install native modules with `npx expo install`.
 - Files may use CRLF or LF; scripted edits must preserve the existing line endings.

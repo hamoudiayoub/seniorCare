@@ -30,7 +30,7 @@ so a runtime upgrade would have re-materialised every slot a second time.
 ## Consequences
 - ✅ A tz-rule change becomes a routine deploy: bump the runtime image, and workers heal existing data.
 - ✅ The "Ramadan time" question disappears for Morocco after 2026 but the mechanism stays valid for any zone.
-- ⚠️ Runtime images must track tzdata releases. Renovate pins the Node image and CI runs the guard
-  (`TZDATA_ENFORCE=true`) against the production image.
+- ⚠️ Runtime images must track tzdata releases. Dependabot bumps the pinned Node image weekly, and the
+  Dockerfile runs the same check at build time, so an outdated runtime cannot even be packaged.
 - ⚠️ Local notifications already scheduled on a phone keep their old instant until the next plan sync
   (at most 15 minutes when online, or at app start).

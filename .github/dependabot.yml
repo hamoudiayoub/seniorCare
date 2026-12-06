@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 10
+    groups:
+      nestjs: { patterns: ["@nestjs/*"] }
+      expo:
+        # Expo SDK upgrades are done deliberately with `npx expo install --fix`, one SDK at a time.
+        patterns: ["expo", "expo-*", "@expo/*", "react-native", "react-native-*", "react", "react-dom"]
+        update-types: [patch]
+      tooling: { patterns: ["eslint*", "typescript-eslint", "@typescript-eslint/*", "vitest", "@vitest/*", "prettier"] }
+  # Keeps the Node runtime current — this is also how tz database updates reach production (ADR-0009).
+  - package-ecosystem: docker
+    directory: /apps/api
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

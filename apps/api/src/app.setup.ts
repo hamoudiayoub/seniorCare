@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 import helmet from 'helmet';
@@ -12,6 +13,9 @@ import { RealtimeService } from './modules/realtime/realtime.service';
 export function configureApp(app: INestApplication, env: Env): void {
   // First middleware: every log line, error and audit entry carries the request id.
   app.use(requestContextMiddleware);
+  // Behind the ingress: take the client IP from X-Forwarded-For (rate limits and audit logs are per
+  // client, not per load balancer). The value is the number of trusted proxy hops.
+  if (env.TRUST_PROXY > 0) (app as NestExpressApplication).set('trust proxy', env.TRUST_PROXY);
   app.use(helmet());
   app.enableCors({
     origin: env.CORS_ORIGINS.length > 0 ? env.CORS_ORIGINS : env.NODE_ENV !== 'production',

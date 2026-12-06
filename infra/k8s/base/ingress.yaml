@@ -1,0 +1,34 @@
+# Only the public API and the realtime channel are routed. /metrics, /health/* and /docs stay
+# reachable inside the cluster only (Prometheus and kubelet use the pod IP).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: seniorcare-api
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: 1m
+    # Socket.IO long-lived connections.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [api.seniorcare.example]
+      secretName: seniorcare-api-tls
+  rules:
+    - host: api.seniorcare.example
+      http:
+        paths:
+          - path: /v1
+            pathType: Prefix
+            backend:
+              service:
+                name: seniorcare-api
+                port: { name: http }
+          - path: /socket.io
+            pathType: Prefix
+            backend:
+              service:
+                name: seniorcare-api
+                port: { name: http }

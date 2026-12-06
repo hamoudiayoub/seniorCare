@@ -1,0 +1,15 @@
+# Prometheus Operator: scrape /metrics of every API and worker pod.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: seniorcare
+spec:
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [seniorcare-api, seniorcare-worker]
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

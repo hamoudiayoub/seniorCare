@@ -42,6 +42,8 @@ export const envSchema = z
     REDIS_URL: z.string().optional(),
 
     THROTTLE_ENABLED: bool.default(true),
+    /** Number of reverse-proxy hops in front of the API (1 behind the Kubernetes ingress). */
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
     THROTTLE_LIMIT: z.coerce.number().int().min(1).default(120),
     THROTTLE_TTL_SECONDS: z.coerce.number().int().min(1).default(60),
     SWAGGER_ENABLED: bool.optional(),

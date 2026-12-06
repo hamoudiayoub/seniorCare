@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/coverage
+**/.expo
+**/.pglite
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.claude
+docs
+infra
+apps/mobile/*
+!apps/mobile/package.json
