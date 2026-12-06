@@ -36,9 +36,3 @@ npm run dev:mobile       # Expo; press w for the web build, or scan the QR code 
 ```
 
 Demo accounts (dev only): caregiver `0600000001` (code returned as `devCode`, 3 codes per 10 min), senior pairing code `246810`.
-
-## Conventions
-
-- Repository: https://github.com/hamoudiayoub/seniorCare (`origin/main`). Push finished milestones; never add a co-author trailer or any Claude attribution. `.claude/` stays local.
-- Expo: always read the SDK 58 docs (`apps/mobile/AGENTS.md`) and install native modules with `npx expo install`.
-- Files may use CRLF or LF; scripted edits must preserve the existing line endings.
