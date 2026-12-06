@@ -4,13 +4,54 @@ updates:
     directory: /
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 10
+    # Groups take minor and patch updates only, so a breaking major never blocks the safe updates.
+    # Majors arrive as separate PRs and are planned work (docs/07-roadmap.md).
     groups:
-      nestjs: { patterns: ["@nestjs/*"] }
+      nestjs:
+        patterns: ["@nestjs/*"]
+        update-types: [minor, patch]
+      tooling:
+        patterns: ["eslint*", "typescript-eslint", "@typescript-eslint/*", "vitest", "@vitest/*", "prettier", "globals"]
+        update-types: [minor, patch]
       expo:
-        # Expo SDK upgrades are done deliberately with `npx expo install --fix`, one SDK at a time.
-        patterns: ["expo", "expo-*", "@expo/*", "react-native", "react-native-*", "react", "react-dom"]
+        patterns: ["expo", "expo-*", "@expo/*", "jest-expo", "eslint-config-expo", "react", "react-dom",
+                   "react-native", "react-native-*", "@react-native-async-storage/*", "@react-native-community/*",
+                   "@types/react"]
         update-types: [patch]
-      tooling: { patterns: ["eslint*", "typescript-eslint", "@typescript-eslint/*", "vitest", "@vitest/*", "prettier"] }
+    ignore:
+      # The Expo SDK pins React, React Native and the native modules to tested versions. They move together,
+      # one SDK at a time, with `npx expo install --fix`, never one package at a time.
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "expo-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@expo/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "jest-expo"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@react-native-async-storage/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@react-native-community/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Type definitions follow the Node.js runtime major of the image (Node 24).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Blocked upstream: typescript-eslint does not support TypeScript 7 yet, and the React and import
+      # plugins used by eslint-config-expo do not support ESLint 10 yet.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
   # Keeps the Node runtime current — this is also how tz database updates reach production (ADR-0009).
   - package-ecosystem: docker
     directory: /apps/api

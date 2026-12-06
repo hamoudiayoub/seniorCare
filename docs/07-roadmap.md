@@ -39,7 +39,8 @@ What comes after the MVP, ordered by value for seniors and families, and the tec
 | Alerts pagination uses a `createdAt` cursor | Move to a keyset on `(created_at, id)` to be exact when two alerts share a timestamp |
 | Background silent push to refresh the plan when the app is closed | Today the plan refreshes at app start, every 15 min in the foreground and on `plan.updated` while running |
 | ESLint 10 | Blocked until `eslint-plugin-react` and `eslint-plugin-import` (via `eslint-config-expo`) support it |
-| NestJS 12, Expo SDK 59 | Upgrade one major at a time with the full CI gate |
+| TypeScript 7 | Blocked until `typescript-eslint` supports it (peer range `<6.1.0` today); Dependabot ignores the major |
+| NestJS 12, Vitest 5, Expo SDK 59 | Planned upgrades, one major at a time with the full CI gate. Dependabot opens the NestJS and Vitest majors as separate PRs; their CI failures list the breaking changes to handle. Expo SDKs move with `npx expo install --fix` |
 | Certificate pinning, Play Integrity / App Attest | MASVS-L2 hardening before opening sign-up beyond the pilot |
 | Outbox backlog gauge | Alerting covers a stalled dispatcher; a backlog gauge would show slow degradation earlier |
 | Contract tests against the SMS and push providers' sandboxes | Provider changes are caught by staging today, not CI |
