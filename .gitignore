@@ -34,3 +34,6 @@ apps/mobile/android/
 # Local databases
 *.pglite/
 pgdata/
+
+# Claude Code (personal settings stay local)
+.claude/settings.local.json

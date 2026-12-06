@@ -106,7 +106,7 @@ describe('Server-side escalation, outbox and realtime', () => {
     await sweeper.sweep();
 
     const original = t.push.send.bind(t.push);
-    t.push.send = async () => ({ ok: false, invalidTokens: [], error: 'HTTP 503' });
+    t.push.send = () => Promise.resolve({ ok: false, invalidTokens: [], error: 'HTTP 503' });
     try {
       await outbox.dispatch();
     } finally {

@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 import helmet from 'helmet';
-import type { ServerOptions } from 'socket.io';
+import type { Server, ServerOptions } from 'socket.io';
 import type { Env } from './config/env';
 import { requestContextMiddleware } from './common/request-context';
 import { buildOpenApiDocument } from './openapi';
@@ -39,8 +39,8 @@ class RedisIoAdapter extends IoAdapter {
     super(app);
   }
 
-  override createIOServer(port: number, options?: ServerOptions) {
-    const server = super.createIOServer(port, options);
+  override createIOServer(port: number, options?: ServerOptions): Server {
+    const server = super.createIOServer(port, options) as Server;
     server.adapter(this.adapter);
     return server;
   }
@@ -55,7 +55,7 @@ export async function configureRealtime(app: INestApplication, env: Env): Promis
 
   if (env.APP_ROLE === 'worker') {
     const { Emitter } = await import('@socket.io/redis-emitter');
-    app.get(RealtimeService).attachEmitter(new Emitter(pub) as never, async () => {
+    app.get(RealtimeService).attachEmitter(new Emitter(pub), async () => {
       await Promise.allSettled([pub.quit(), sub.quit()]);
     });
     return;

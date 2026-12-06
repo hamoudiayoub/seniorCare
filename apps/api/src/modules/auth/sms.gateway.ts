@@ -10,9 +10,10 @@ export class LogSmsGateway extends SmsGateway {
   private readonly logger = new Logger('Sms');
   readonly sent: { to: string; text: string }[] = [];
 
-  async send(phoneE164: string, text: string): Promise<void> {
+  send(phoneE164: string, text: string): Promise<void> {
     this.sent.push({ to: phoneE164, text });
     this.logger.log(`SMS → ${maskPhone(phoneE164)}: ${text}`);
+    return Promise.resolve();
   }
 }
 

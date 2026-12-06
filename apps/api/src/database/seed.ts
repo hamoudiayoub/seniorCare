@@ -117,7 +117,7 @@ export async function seedDemo(db: Database, pepper: string, now = new Date()): 
       const past = o.scheduledAt.getTime() < now.getTime() - 2 * 3_600_000;
       // Deterministic, realistic history: ~85 % on time, ~5 % late, ~10 % missed.
       const roll = (i * 37 + p.times.length * 11) % 20;
-      const status = !past ? 'PENDING' : roll < 2 ? 'MISSED' : 'TAKEN';
+      const status: 'PENDING' | 'MISSED' | 'TAKEN' = !past ? 'PENDING' : roll < 2 ? 'MISSED' : 'TAKEN';
       const offsetMin = roll === 3 ? 95 : (roll % 7) * 3;
       return {
         treatmentId: t!.id,
@@ -125,7 +125,7 @@ export async function seedDemo(db: Database, pepper: string, now = new Date()): 
         scheduledAt: o.scheduledAt,
         localDate: o.localDate,
         localTime: o.localTime,
-        status: status as 'PENDING' | 'MISSED' | 'TAKEN',
+        status,
         takenAt: status === 'TAKEN' ? new Date(o.scheduledAt.getTime() + offsetMin * 60_000) : null,
         late: status === 'TAKEN' && offsetMin > 60,
         source: status === 'TAKEN' ? ('SENIOR_APP' as const) : null,

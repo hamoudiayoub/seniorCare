@@ -27,12 +27,12 @@ export class LogPushGateway extends PushGateway {
   private readonly logger = new Logger('Push');
   readonly sent: PushMessage[] = [];
 
-  async send(messages: PushMessage[]): Promise<PushResult> {
+  send(messages: PushMessage[]): Promise<PushResult> {
     this.sent.push(...messages);
     for (const m of messages) {
       this.logger.log(`push → ${m.to.slice(0, 18)}… [${m.channelId}] ${m.title ?? '(silent)'}`);
     }
-    return { ok: true, invalidTokens: [] };
+    return Promise.resolve({ ok: true, invalidTokens: [] });
   }
 }
 
