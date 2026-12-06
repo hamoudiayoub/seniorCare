@@ -192,7 +192,7 @@ sequenceDiagram
   P-->>CApp: "Ahmed n'a pas confirmé sa prise de 20:00"
 ```
 
-### 5.4 Double-dose guard decision (single source of truth: `packages/shared/src/policies/intake-policy.ts`)
+### 5.4 Double-dose guard decision (single source of truth: `packages/shared/src/domain/intake-policy.ts`)
 
 ```mermaid
 flowchart TD
@@ -344,14 +344,14 @@ flowchart TB
 ```
 SeniorCare/
 ├── apps/
-│   ├── api/            NestJS API + workers (Drizzle, PostgreSQL)
+│   ├── api/            NestJS API + workers (Drizzle, PostgreSQL), Dockerfile
 │   └── mobile/         Expo app — Senior & Aidant spaces
 ├── packages/
 │   └── shared/         Contracts (zod), domain policies, schedule & adherence maths
 ├── infra/
-│   ├── docker/         Dockerfiles
 │   ├── k8s/            Kustomize base + overlays (staging, production)
-│   └── observability/  Prometheus alert rules, Grafana dashboard
+│   ├── observability/  Prometheus alert rules, Grafana dashboard
+│   └── load/           k6 load test of the reminder peak
 ├── docs/               Context, requirements, architecture, ADRs, security, ops
 └── .github/workflows/  CI (lint, typecheck, test, build, scan)
 ```

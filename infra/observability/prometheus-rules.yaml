@@ -78,7 +78,7 @@ spec:
           labels: { severity: page }
           annotations:
             summary: "A pod runs with outdated time-zone rules (tz {{ $labels.tz_version }}): reminders would ring at the wrong hour"
-            runbook: docs/adr/0009-wall-clock-slots-and-tzdata-guard.md
+            runbook: docs/06-operations.md#runbook-outdated-tzdata
 
         # Product signal, not an outage: a sudden rise of double-dose attempts deserves a look.
         - alert: SeniorCareDoubleDoseAttemptsSpike
@@ -87,6 +87,7 @@ spec:
           labels: { severity: ticket }
           annotations:
             summary: Double-dose attempts tripled compared with yesterday (reminder bug or confusing release?)
+            runbook: docs/06-operations.md#runbook-double-dose-spike
 
     - name: seniorcare.capacity
       rules:

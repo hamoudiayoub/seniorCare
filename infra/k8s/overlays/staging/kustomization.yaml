@@ -7,7 +7,7 @@ resources:
 
 images:
   - name: ghcr.io/hamoudiayoub/seniorcare-api
-    newTag: main # CI updates this to the commit SHA on every merge
+    newTag: main # CI pushes `main` and `sha-<commit>`; Argo CD Image Updater pins staging to the newest sha- tag
 
 patches:
   - target: { kind: Namespace, name: seniorcare }
