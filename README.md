@@ -82,8 +82,10 @@ The key decisions, each recorded as an [ADR](docs/adr/README.md):
 
 ## Quick start
 
-Requirements: Node.js 22+ and npm 10+. No Docker needed: in development the API embeds PostgreSQL (PGlite)
-and seeds demo data.
+Requirements: Node.js 22+ and npm 10+, with a time-zone database of **2026c or later** (Node 24.23+, the
+version of the container image; check with `node -p process.versions.tz`). On an older runtime the API
+starts with an `OutdatedTzdata` warning and Moroccan doses are one hour off (ADR-0009). No Docker needed:
+in development the API embeds PostgreSQL (PGlite) and seeds demo data.
 
 ```powershell
 npm install
