@@ -35,5 +35,5 @@ apps/mobile/android/
 *.pglite/
 pgdata/
 
-# Claude Code (personal settings stay local)
-.claude/settings.local.json
+# Local agent/editor tooling
+.claude/
