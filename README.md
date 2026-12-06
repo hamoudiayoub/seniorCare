@@ -75,14 +75,14 @@ The key decisions, each recorded as an [ADR](docs/adr/README.md):
 | Layer | Choice |
 |---|---|
 | Mobile | Expo SDK 58, React Native 0.88, expo-router, TanStack Query, Zustand, i18next (FR/AR + RTL), expo-notifications, expo-speech, expo-secure-store |
-| API | NestJS 11 (modular monolith), Drizzle ORM, PostgreSQL 17, Socket.IO + Redis adapter, zod contracts → OpenAPI 3.1, pino, prom-client |
+| API | NestJS 12 (modular monolith), Drizzle ORM, PostgreSQL 17, Socket.IO + Redis adapter, zod contracts → OpenAPI 3.1, pino, prom-client |
 | Shared | TypeScript domain package: zod schemas, intake and escalation policies, schedule expansion (Luxon) |
 | Quality | Vitest, Jest (jest-expo), supertest, PGlite (PostgreSQL in WASM), ESLint type-aware, TypeScript strict |
 | Platform | Docker (non-root, tini), Kustomize, Argo CD, External Secrets + Vault, Prometheus, Grafana, GitHub Actions, CodeQL, Trivy, Dependabot, EAS |
 
 ## Quick start
 
-Requirements: Node.js 22+ and npm 10+, with a time-zone database of **2026c or later** (Node 24.23+, the
+Requirements: Node.js 22.12+ and npm 10+, with a time-zone database of **2026c or later** (Node 24.23+, the
 version of the container image; check with `node -p process.versions.tz`). On an older runtime the API
 starts with an `OutdatedTzdata` warning and Moroccan doses are one hour off (ADR-0009). No Docker needed:
 in development the API embeds PostgreSQL (PGlite) and seeds demo data.

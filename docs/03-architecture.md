@@ -78,7 +78,7 @@ flowchart LR
 |---|---|---|
 | Mobile app | Expo SDK 58, React Native, expo-router, TanStack Query, Zustand, i18next | Both spaces, local reminder scheduling, offline outbox, TTS voice, RTL |
 | Shared package | TypeScript, zod, Luxon | API contracts, schedule expansion, adherence maths, double-dose policy, reminder planning — **the same code runs on the phone and on the server** |
-| API | NestJS 11, Drizzle ORM, Socket.IO, pino, prom-client | Auth, treatments, doses, adherence, alerts, realtime, audit |
+| API | NestJS 12, Drizzle ORM, Socket.IO, pino, prom-client | Auth, treatments, doses, adherence, alerts, realtime, audit |
 | Workers | Same image, `ROLE=worker` | Materialise doses, escalate, dispatch notifications (outbox) |
 | PostgreSQL | 16+ | System of record; row-level locking for safe concurrency |
 | Redis | 7 | Socket.IO adapter (multi-pod fan-out), throttling store |
